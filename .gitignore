@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+
+# Local secrets (use .env.example as a template)
+.env
+
+# Logs
+npm-debug.log*
+
+# Course materials (sprawozdania, archiwa)
+Studiowe/
