@@ -1,0 +1,50 @@
+/* Saneczkarstwo - aplikacja (front): Mateusz Piszczatowski.
+ * Baza danych to projekt zespolowy (patrz schema.sql / README). */
+ 
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1c2530; }
+
+.bar { display: flex; align-items: center; justify-content: space-between;
+  background: #14304f; color: #fff; padding: 10px 18px; }
+.bar .logo { font-weight: 600; }
+.bar nav button { background: transparent; color: #cdd9e5; border: 0; padding: 8px 14px;
+  font-size: 14px; cursor: pointer; border-radius: 6px; }
+.bar nav button:hover { background: #1d3f63; color: #fff; }
+.bar nav button.active { background: #fff; color: #14304f; font-weight: 600; }
+
+main { max-width: 860px; margin: 18px auto; padding: 0 14px; }
+.hidden { display: none; }
+
+.filtry, .szukaj-id { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.filtry input[type=text] { flex: 1; min-width: 180px; }
+input, select, button { font-size: 14px; padding: 7px 10px; border: 1px solid #c9d4de; border-radius: 6px; background: #fff; }
+.filtry label, .szukaj-id label { font-size: 13px; color: #5a6b7b; display: flex; gap: 6px; align-items: center; }
+button { cursor: pointer; }
+.szukaj-id button, .paginacja button { background: #14304f; color: #fff; border-color: #14304f; }
+.szukaj-id button:hover, .paginacja button:hover { background: #1d3f63; }
+button:disabled { opacity: .45; cursor: default; }
+
+.karta { display: flex; align-items: stretch; gap: 12px; background: #fff; border: 1px solid #e1e8ef;
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.id-link { background: #eaf1f8; color: #14304f; border: 1px solid #cfe0f0; font-weight: 600;
+  border-radius: 6px; min-width: 54px; }
+.id-link:hover { background: #14304f; color: #fff; }
+.karta-tresc { display: flex; flex-direction: column; gap: 2px; }
+.karta-tresc strong { font-size: 15px; }
+.typ { display: inline-block; background: #eef2f6; color: #43566a; border-radius: 4px;
+  padding: 1px 7px; font-size: 12px; width: fit-content; }
+.daty { color: #7a8a99; font-size: 12px; }
+
+.paginacja { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; }
+.paginacja span { font-size: 13px; color: #5a6b7b; }
+
+.naglowek-zawodow h2 { margin: 0 0 4px; color: #14304f; }
+.naglowek-zawodow p { margin: 0 0 14px; color: #5a6b7b; }
+h3 { color: #14304f; margin: 16px 0 6px; }
+.wyniki-tab { width: 100%; border-collapse: collapse; margin-bottom: 10px; background: #fff; }
+.wyniki-tab th, .wyniki-tab td { border: 1px solid #e1e8ef; padding: 6px 9px; text-align: left; font-size: 13px; }
+.wyniki-tab th { background: #eef2f6; color: #14304f; }
+.wyniki-tab tr.niesklas { color: #9aa7b3; font-style: italic; }
+
+.info { color: #5a6b7b; }
+.blad { color: #b00020; }

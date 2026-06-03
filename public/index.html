@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pl">
+<!--
+ - Saneczkarstwo - aplikacja (front): Mateusz Piszczatowski.
+ - Baza danych to projekt zespolowy (patrz schema.sql / README).
+-->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wyniki zawodów — saneczkarstwo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="logo">Saneczkarstwo — wyniki</span>
+    <nav>
+      <button id="btn-lista" class="active">Lista zawodów</button>
+      <button id="btn-dane">Dane zawodów</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- WIDOK: LISTA ZAWODOW -->
+    <section id="widok-lista">
+      <div class="filtry">
+        <input type="text" id="f-search" placeholder="Szukaj (lokalizacja, typ)...">
+        <select id="f-typ">
+          <option value="">wszystkie typy</option>
+          <option value="puchar świata">puchar świata</option>
+          <option value="mistrzostwa świata">mistrzostwa świata</option>
+          <option value="mistrzostwa Europy">mistrzostwa Europy</option>
+          <option value="igrzyska olimpijskie">igrzyska olimpijskie</option>
+        </select>
+        <label>od <input type="date" id="f-od"></label>
+        <label>do <input type="date" id="f-do"></label>
+      </div>
+      <div id="lista" class="lista"></div>
+      <div id="paginacja" class="paginacja"></div>
+    </section>
+
+    <!-- WIDOK: DANE ZAWODOW -->
+    <section id="widok-dane" class="hidden">
+      <div class="szukaj-id">
+        <label>ID zawodów <input type="number" id="d-id" min="1" placeholder="np. 6"></label>
+        <button id="btn-load">Wczytaj</button>
+      </div>
+      <div id="szczegoly"></div>
+      <div id="wyniki"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
