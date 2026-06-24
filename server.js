@@ -204,5 +204,159 @@ app.get('/api/slizgi/top', async (req, res) => {
   }
 });
 
+// ===========================================================================
+// CRUD - pelny dostep do zasobow (tworzenie / odczyt / modyfikacja / usuniecie)
+// ===========================================================================
+app.use(express.json());
+
+// Owijka na handlery async: lapie odrzucone obietnice i mapuje je na HTTP.
+const handler = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((err) => mapDbError(err, res));
+
+// Mapowanie bledow bazy (MariaDB/MySQL) na czytelne kody i komunikaty HTTP.
+function mapDbError(err, res) {
+  const code = err && err.code;
+  switch (code) {
+    case 'ER_DUP_ENTRY':
+      return res.status(409).json({ error: 'Rekord narusza unikalnosc (duplikat).', detail: err.sqlMessage });
+    case 'ER_NO_REFERENCED_ROW':
+    case 'ER_NO_REFERENCED_ROW_2':
+      return res.status(400).json({ error: 'Odwolanie do nieistniejacego rekordu (klucz obcy).', detail: err.sqlMessage });
+    case 'ER_ROW_IS_REFERENCED':
+    case 'ER_ROW_IS_REFERENCED_2':
+      return res.status(409).json({ error: 'Rekord jest powiazany z innymi i nie moze zostac usuniety/zmieniony.', detail: err.sqlMessage });
+    case 'ER_CHECK_CONSTRAINT_VIOLATED':
+    case 'ER_CONSTRAINT_FAILED':
+      return res.status(400).json({ error: 'Naruszenie ograniczenia CHECK.', detail: err.sqlMessage });
+    case 'ER_DATA_TOO_LONG':
+    case 'ER_TRUNCATED_WRONG_VALUE_FOR_FIELD':
+    case 'WARN_DATA_TRUNCATED':
+    case 'ER_BAD_NULL_ERROR':
+      return res.status(400).json({ error: 'Niepoprawna lub brakujaca wartosc pola.', detail: err.sqlMessage });
+    default:
+      // Bledy zgloszone przez triggery/procedury (SIGNAL SQLSTATE '45000').
+      if (err && err.sqlState === '45000') return res.status(400).json({ error: err.sqlMessage });
+      // MariaDB zglasza naruszenie CHECK jako errno 4025 (mysql2 mapuje je pod
+      // mylaca nazwa) - rozpoznajemy po numerze i tresci komunikatu.
+      if (err && (err.errno === 4025 || /CONSTRAINT .* failed/i.test(err.sqlMessage || ''))) {
+        return res.status(400).json({ error: 'Naruszenie ograniczenia CHECK.', detail: err.sqlMessage });
+      }
+      console.error('DB error:', code, err && (err.sqlMessage || err.message));
+      return res.status(500).json({ error: 'Blad serwera bazy danych.' });
+  }
+}
+
+function parseId(v) {
+  const n = parseInt(v, 10);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+// Wybiera i waliduje pola ciala wg specyfikacji kolumn. Rzuca blad z .http=400.
+function pickBody(body, columns, { partial = false } = {}) {
+  const src = body || {};
+  const out = {};
+  for (const col of columns) {
+    if (!Object.prototype.hasOwnProperty.call(src, col.name)) {
+      if (partial) continue;
+      if (col.required) { const e = new Error(`Brak wymaganego pola: ${col.name}`); e.http = 400; throw e; }
+      out[col.name] = null;
+      continue;
+    }
+    let val = src[col.name];
+    if (val === '' && !col.required) val = null;
+    if (val === null && col.required) { const e = new Error(`Pole nie moze byc puste: ${col.name}`); e.http = 400; throw e; }
+    out[col.name] = val;
+  }
+  if (partial && Object.keys(out).length === 0) { const e = new Error('Brak pol do aktualizacji.'); e.http = 400; throw e; }
+  return out;
+}
+
+// Rejestruje komplet endpointow CRUD dla tabeli o pojedynczym kluczu INT.
+function crudResource(path, { table, pk, columns, orderBy }) {
+  const cols = columns.map((c) => c.name);
+  const colList = cols.join(', ');
+  const selectList = `${pk}, ${colList}`;
+
+  app.get(`/api/${path}`, handler(async (req, res) => {
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize, 10) || 20));
+    const offset = (page - 1) * pageSize;
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM ${table}`);
+    const [data] = await pool.query(
+      `SELECT ${selectList} FROM ${table} ORDER BY ${orderBy || pk} LIMIT ${pageSize} OFFSET ${offset}`);
+    res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) || 1 });
+  }));
+
+  app.get(`/api/${path}/:id`, handler(async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Niepoprawny identyfikator.' });
+    const [rows] = await pool.query(`SELECT ${selectList} FROM ${table} WHERE ${pk} = ?`, [id]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+    res.json(rows[0]);
+  }));
+
+  app.post(`/api/${path}`, handler(async (req, res) => {
+    let values;
+    try { values = pickBody(req.body, columns); } catch (e) { return res.status(e.http || 400).json({ error: e.message }); }
+    const [result] = await pool.query(
+      `INSERT INTO ${table} (${colList}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => values[c]));
+    const [rows] = await pool.query(`SELECT ${selectList} FROM ${table} WHERE ${pk} = ?`, [result.insertId]);
+    res.status(201).json(rows[0]);
+  }));
+
+  app.put(`/api/${path}/:id`, handler(async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Niepoprawny identyfikator.' });
+    let values;
+    try { values = pickBody(req.body, columns, { partial: true }); } catch (e) { return res.status(e.http || 400).json({ error: e.message }); }
+    const keys = Object.keys(values);
+    const [result] = await pool.query(
+      `UPDATE ${table} SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE ${pk} = ?`, [...keys.map((k) => values[k]), id]);
+    if (result.affectedRows === 0) {
+      const [exists] = await pool.query(`SELECT 1 FROM ${table} WHERE ${pk} = ?`, [id]);
+      if (exists.length === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+    }
+    const [rows] = await pool.query(`SELECT ${selectList} FROM ${table} WHERE ${pk} = ?`, [id]);
+    res.json(rows[0]);
+  }));
+
+  app.delete(`/api/${path}/:id`, handler(async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Niepoprawny identyfikator.' });
+    const [result] = await pool.query(`DELETE FROM ${table} WHERE ${pk} = ?`, [id]);
+    if (result.affectedRows === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+    res.status(204).end();
+  }));
+}
+
+// --- Zasoby o pojedynczym kluczu glownym ---
+crudResource('tory', { table: 'tor', pk: 'id_toru', orderBy: 'kraj, miasto', columns: [
+  { name: 'kraj', required: true }, { name: 'miasto', required: true },
+  { name: 'ulica' }, { name: 'numer' },
+  { name: 'dlugosc', required: true }, { name: 'typ_toru', required: true },
+] });
+
+crudResource('wydarzenia', { table: 'wydarzenie', pk: 'id_wydarzenia', orderBy: 'data_rozpoczecia DESC', columns: [
+  { name: 'data_rozpoczecia', required: true }, { name: 'data_zakonczenia', required: true },
+  { name: 'lokalizacja', required: true }, { name: 'typ', required: true },
+] });
+
+crudResource('zawodnicy', { table: 'zawodnik', pk: 'id_zawodnika', orderBy: 'nazwisko, imie', columns: [
+  { name: 'imie', required: true }, { name: 'nazwisko', required: true },
+  { name: 'data_urodzenia', required: true }, { name: 'plec', required: true }, { name: 'narodowosc', required: true },
+] });
+
+crudResource('trenerzy', { table: 'trener', pk: 'id_trenera', orderBy: 'nazwisko, imie', columns: [
+  { name: 'imie', required: true }, { name: 'nazwisko', required: true }, { name: 'narodowosc', required: true },
+] });
+
+crudResource('punkty-pomiaru', { table: 'punkt_pomiaru_predkosci', pk: 'id_punktu', orderBy: 'id_punktu', columns: [
+  { name: 'nazwa', required: true }, { name: 'id_toru', required: true },
+] });
+
+// '/api/slizgi/top' jest zdefiniowany wczesniej, wiec ':id' go nie przyslania.
+crudResource('slizgi', { table: 'slizg', pk: 'id_slizgu', orderBy: 'id_slizgu', columns: [
+  { name: 'srednia_predkosc', required: true }, { name: 'status_slizgu', required: true }, { name: 'id_wystepu', required: true },
+] });
+
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => console.log(`Serwer dziala: http://localhost:${PORT}`));
