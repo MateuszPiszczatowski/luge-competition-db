@@ -242,7 +242,7 @@ CREATE TABLE jednoosobowy (
         FOREIGN KEY (id_zawodnika)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE
+        ON UPDATE NO ACTION
 ) ENGINE=InnoDB;
 
 -- ============================================================
@@ -267,13 +267,13 @@ CREATE TABLE dwuosobowy (
         FOREIGN KEY (id_zawodnika_1)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE,
+        ON UPDATE NO ACTION,
 
     CONSTRAINT fk_dwuosobowy_zawodnik_2
         FOREIGN KEY (id_zawodnika_2)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE
+        ON UPDATE NO ACTION
 ) ENGINE=InnoDB;
 
 -- ============================================================
@@ -307,25 +307,25 @@ CREATE TABLE sztafeta (
         FOREIGN KEY (id_zawodnika_m)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE,
+        ON UPDATE NO ACTION,
 
     CONSTRAINT fk_sztafeta_zawodnik_k
         FOREIGN KEY (id_zawodnika_k)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE,
+        ON UPDATE NO ACTION,
 
     CONSTRAINT fk_sztafeta_zawodnik_d1
         FOREIGN KEY (id_zawodnika_d1)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE,
+        ON UPDATE NO ACTION,
 
     CONSTRAINT fk_sztafeta_zawodnik_d2
         FOREIGN KEY (id_zawodnika_d2)
         REFERENCES zawodnik(id_zawodnika)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE
+        ON UPDATE NO ACTION
 ) ENGINE=InnoDB;
 
 -- ============================================================
