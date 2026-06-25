@@ -497,5 +497,93 @@ app.delete('/api/trener-zawodnik/:idTrenera/:idZawodnika', handler(async (req, r
   res.status(204).end();
 }));
 
+// --- POMIARY PREDKOSCI (klucz zlozony: id_slizgu + id_punktu) ---
+app.get('/api/pomiary-predkosci', handler(async (req, res) => {
+  const where = [];
+  const params = [];
+  const sl = parseId(req.query.id_slizgu); if (sl) { where.push('pp.id_slizgu = ?'); params.push(sl); }
+  const pu = parseId(req.query.id_punktu); if (pu) { where.push('pp.id_punktu = ?'); params.push(pu); }
+  const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const [data] = await pool.query(
+    `SELECT pp.id_slizgu, pp.id_punktu, pp.pomiar, ppk.nazwa AS punkt
+     FROM pomiar_predkosci pp
+     JOIN punkt_pomiaru_predkosci ppk ON ppk.id_punktu = pp.id_punktu
+     ${whereSql} ORDER BY pp.id_slizgu, pp.id_punktu`, params);
+  res.json({ data });
+}));
+
+app.post('/api/pomiary-predkosci', handler(async (req, res) => {
+  const b = req.body || {};
+  const sl = parseId(b.id_slizgu);
+  const pu = parseId(b.id_punktu);
+  if (!sl || !pu || b.pomiar == null || b.pomiar === '') return res.status(400).json({ error: 'Wymagane: id_slizgu, id_punktu, pomiar.' });
+  await pool.query('INSERT INTO pomiar_predkosci (id_slizgu, id_punktu, pomiar) VALUES (?, ?, ?)', [sl, pu, b.pomiar]);
+  res.status(201).json({ id_slizgu: sl, id_punktu: pu, pomiar: b.pomiar });
+}));
+
+app.put('/api/pomiary-predkosci/:idSlizgu/:idPunktu', handler(async (req, res) => {
+  const sl = parseId(req.params.idSlizgu);
+  const pu = parseId(req.params.idPunktu);
+  if (!sl || !pu) return res.status(400).json({ error: 'Niepoprawne identyfikatory.' });
+  const b = req.body || {};
+  if (b.pomiar == null || b.pomiar === '') return res.status(400).json({ error: 'Wymagane: pomiar.' });
+  const [result] = await pool.query('UPDATE pomiar_predkosci SET pomiar = ? WHERE id_slizgu = ? AND id_punktu = ?', [b.pomiar, sl, pu]);
+  if (result.affectedRows === 0) {
+    const [ex] = await pool.query('SELECT 1 FROM pomiar_predkosci WHERE id_slizgu = ? AND id_punktu = ?', [sl, pu]);
+    if (ex.length === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  }
+  res.json({ id_slizgu: sl, id_punktu: pu, pomiar: b.pomiar });
+}));
+
+app.delete('/api/pomiary-predkosci/:idSlizgu/:idPunktu', handler(async (req, res) => {
+  const sl = parseId(req.params.idSlizgu);
+  const pu = parseId(req.params.idPunktu);
+  if (!sl || !pu) return res.status(400).json({ error: 'Niepoprawne identyfikatory.' });
+  const [result] = await pool.query('DELETE FROM pomiar_predkosci WHERE id_slizgu = ? AND id_punktu = ?', [sl, pu]);
+  if (result.affectedRows === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  res.status(204).end();
+}));
+
+// --- POMIARY CZASU (klucz zlozony: nazwa + id_slizgu) ---
+app.get('/api/pomiary-czasu', handler(async (req, res) => {
+  const where = [];
+  const params = [];
+  const sl = parseId(req.query.id_slizgu); if (sl) { where.push('id_slizgu = ?'); params.push(sl); }
+  const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const [data] = await pool.query(`SELECT nazwa, czas_w_ms, id_slizgu FROM pomiar_czasu ${whereSql} ORDER BY id_slizgu, nazwa`, params);
+  res.json({ data });
+}));
+
+app.post('/api/pomiary-czasu', handler(async (req, res) => {
+  const b = req.body || {};
+  const sl = parseId(b.id_slizgu);
+  if (!b.nazwa || !sl || b.czas_w_ms == null || b.czas_w_ms === '') return res.status(400).json({ error: 'Wymagane: nazwa, czas_w_ms, id_slizgu.' });
+  await pool.query('INSERT INTO pomiar_czasu (nazwa, czas_w_ms, id_slizgu) VALUES (?, ?, ?)', [b.nazwa, b.czas_w_ms, sl]);
+  res.status(201).json({ nazwa: b.nazwa, czas_w_ms: b.czas_w_ms, id_slizgu: sl });
+}));
+
+app.put('/api/pomiary-czasu/:idSlizgu/:nazwa', handler(async (req, res) => {
+  const sl = parseId(req.params.idSlizgu);
+  const nazwa = req.params.nazwa;
+  if (!sl) return res.status(400).json({ error: 'Niepoprawny identyfikator slizgu.' });
+  const b = req.body || {};
+  if (b.czas_w_ms == null || b.czas_w_ms === '') return res.status(400).json({ error: 'Wymagane: czas_w_ms.' });
+  const [result] = await pool.query('UPDATE pomiar_czasu SET czas_w_ms = ? WHERE id_slizgu = ? AND nazwa = ?', [b.czas_w_ms, sl, nazwa]);
+  if (result.affectedRows === 0) {
+    const [ex] = await pool.query('SELECT 1 FROM pomiar_czasu WHERE id_slizgu = ? AND nazwa = ?', [sl, nazwa]);
+    if (ex.length === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  }
+  res.json({ nazwa, czas_w_ms: b.czas_w_ms, id_slizgu: sl });
+}));
+
+app.delete('/api/pomiary-czasu/:idSlizgu/:nazwa', handler(async (req, res) => {
+  const sl = parseId(req.params.idSlizgu);
+  const nazwa = req.params.nazwa;
+  if (!sl) return res.status(400).json({ error: 'Niepoprawny identyfikator slizgu.' });
+  const [result] = await pool.query('DELETE FROM pomiar_czasu WHERE id_slizgu = ? AND nazwa = ?', [sl, nazwa]);
+  if (result.affectedRows === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  res.status(204).end();
+}));
+
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => console.log(`Serwer dziala: http://localhost:${PORT}`));
