@@ -358,5 +358,144 @@ crudResource('slizgi', { table: 'slizg', pk: 'id_slizgu', orderBy: 'id_slizgu', 
   { name: 'srednia_predkosc', required: true }, { name: 'status_slizgu', required: true }, { name: 'id_wystepu', required: true },
 ] });
 
+// --- WYSTEPY (tworzenie przez procedury skladowane: wystep + podtyp atomowo) ---
+
+// Wspolny SELECT: wystep + wykryty podtyp + nazwiska zawodnikow.
+const WYSTEP_SELECT = `
+  SELECT w.id_wystepu, w.reprezentowany_kraj, w.oznaczenie_podczas_zawodow,
+         w.id_wydarzenia, w.id_toru,
+         CASE WHEN j.id_wystepu IS NOT NULL THEN 'jednoosobowy'
+              WHEN d.id_wystepu IS NOT NULL THEN 'dwuosobowy'
+              WHEN s.id_wystepu IS NOT NULL THEN 'sztafeta' END AS typ,
+         CASE
+           WHEN j.id_wystepu IS NOT NULL THEN CONCAT(zj.imie, ' ', zj.nazwisko)
+           WHEN d.id_wystepu IS NOT NULL THEN CONCAT(zd1.imie, ' ', zd1.nazwisko, ' / ', zd2.imie, ' ', zd2.nazwisko)
+           WHEN s.id_wystepu IS NOT NULL THEN CONCAT(zm.imie, ' ', zm.nazwisko, ' + ', zk.imie, ' ', zk.nazwisko,
+                                                     ' / ', zsd1.imie, ' ', zsd1.nazwisko, ' + ', zsd2.imie, ' ', zsd2.nazwisko)
+         END AS zawodnicy
+  FROM wystep w
+  LEFT JOIN jednoosobowy j ON j.id_wystepu = w.id_wystepu
+  LEFT JOIN zawodnik zj ON zj.id_zawodnika = j.id_zawodnika
+  LEFT JOIN dwuosobowy d ON d.id_wystepu = w.id_wystepu
+  LEFT JOIN zawodnik zd1 ON zd1.id_zawodnika = d.id_zawodnika_1
+  LEFT JOIN zawodnik zd2 ON zd2.id_zawodnika = d.id_zawodnika_2
+  LEFT JOIN sztafeta s ON s.id_wystepu = w.id_wystepu
+  LEFT JOIN zawodnik zm ON zm.id_zawodnika = s.id_zawodnika_m
+  LEFT JOIN zawodnik zk ON zk.id_zawodnika = s.id_zawodnika_k
+  LEFT JOIN zawodnik zsd1 ON zsd1.id_zawodnika = s.id_zawodnika_d1
+  LEFT JOIN zawodnik zsd2 ON zsd2.id_zawodnika = s.id_zawodnika_d2`;
+
+app.get('/api/wystepy', handler(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize, 10) || 20));
+  const offset = (page - 1) * pageSize;
+  const [[{ total }]] = await pool.query('SELECT COUNT(*) AS total FROM wystep');
+  const [data] = await pool.query(`${WYSTEP_SELECT} ORDER BY w.id_wystepu LIMIT ${pageSize} OFFSET ${offset}`);
+  res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) || 1 });
+}));
+
+app.get('/api/wystepy/:id', handler(async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Niepoprawny identyfikator.' });
+  const [rows] = await pool.query(`${WYSTEP_SELECT} WHERE w.id_wystepu = ?`, [id]);
+  if (rows.length === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  res.json(rows[0]);
+}));
+
+app.post('/api/wystepy', handler(async (req, res) => {
+  const b = req.body || {};
+  const base = [b.reprezentowany_kraj, b.oznaczenie_podczas_zawodow, b.id_wydarzenia, b.id_toru];
+  if (base.some((v) => v === undefined || v === null || v === '')) {
+    return res.status(400).json({ error: 'Wymagane: reprezentowany_kraj, oznaczenie_podczas_zawodow, id_wydarzenia, id_toru.' });
+  }
+  let call;
+  if (b.typ === 'jednoosobowy') {
+    if (b.id_zawodnika == null) return res.status(400).json({ error: 'Dla jednoosobowego wymagane: id_zawodnika.' });
+    call = ['CALL dodaj_wystep_jednoosobowy(?,?,?,?,?)', [...base, b.id_zawodnika]];
+  } else if (b.typ === 'dwuosobowy') {
+    if (b.id_zawodnika_1 == null || b.id_zawodnika_2 == null) return res.status(400).json({ error: 'Dla dwuosobowego wymagane: id_zawodnika_1, id_zawodnika_2.' });
+    call = ['CALL dodaj_wystep_dwuosobowy(?,?,?,?,?,?)', [...base, b.id_zawodnika_1, b.id_zawodnika_2]];
+  } else if (b.typ === 'sztafeta') {
+    if ([b.id_zawodnika_m, b.id_zawodnika_k, b.id_zawodnika_d1, b.id_zawodnika_d2].some((v) => v == null)) {
+      return res.status(400).json({ error: 'Dla sztafety wymagane: id_zawodnika_m, _k, _d1, _d2.' });
+    }
+    call = ['CALL dodaj_wystep_sztafeta(?,?,?,?,?,?,?,?)', [...base, b.id_zawodnika_m, b.id_zawodnika_k, b.id_zawodnika_d1, b.id_zawodnika_d2]];
+  } else {
+    return res.status(400).json({ error: "Pole 'typ' musi byc jednym z: jednoosobowy, dwuosobowy, sztafeta." });
+  }
+  // Procedura sama prowadzi transakcje - LAST_INSERT_ID() musi byc na tym samym polaczeniu.
+  const conn = await pool.getConnection();
+  try {
+    await conn.query(call[0], call[1]);
+    const [[{ id }]] = await conn.query('SELECT LAST_INSERT_ID() AS id');
+    const [rows] = await conn.query(`${WYSTEP_SELECT} WHERE w.id_wystepu = ?`, [id]);
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    mapDbError(err, res);
+  } finally {
+    conn.release();
+  }
+}));
+
+// Modyfikacja pol bazowych wystepu (bez zmiany podtypu/zawodnikow).
+app.put('/api/wystepy/:id', handler(async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Niepoprawny identyfikator.' });
+  let values;
+  try {
+    values = pickBody(req.body, [
+      { name: 'reprezentowany_kraj' }, { name: 'oznaczenie_podczas_zawodow' },
+      { name: 'id_wydarzenia' }, { name: 'id_toru' },
+    ], { partial: true });
+  } catch (e) { return res.status(e.http || 400).json({ error: e.message }); }
+  const keys = Object.keys(values);
+  const [result] = await pool.query(
+    `UPDATE wystep SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id_wystepu = ?`, [...keys.map((k) => values[k]), id]);
+  if (result.affectedRows === 0) {
+    const [ex] = await pool.query('SELECT 1 FROM wystep WHERE id_wystepu = ?', [id]);
+    if (ex.length === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  }
+  const [rows] = await pool.query(`${WYSTEP_SELECT} WHERE w.id_wystepu = ?`, [id]);
+  res.json(rows[0]);
+}));
+
+app.delete('/api/wystepy/:id', handler(async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Niepoprawny identyfikator.' });
+  const [result] = await pool.query('DELETE FROM wystep WHERE id_wystepu = ?', [id]);
+  if (result.affectedRows === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  res.status(204).end();
+}));
+
+// --- TRENER_ZAWODNIK (przypisania trener<->zawodnik, klucz zlozony) ---
+app.get('/api/trener-zawodnik', handler(async (req, res) => {
+  const [data] = await pool.query(`
+    SELECT tz.id_trenera, tz.id_zawodnika,
+           CONCAT(t.imie, ' ', t.nazwisko) AS trener,
+           CONCAT(z.imie, ' ', z.nazwisko) AS zawodnik
+    FROM trener_zawodnik tz
+    JOIN trener t ON t.id_trenera = tz.id_trenera
+    JOIN zawodnik z ON z.id_zawodnika = tz.id_zawodnika
+    ORDER BY t.nazwisko, z.nazwisko`);
+  res.json({ data });
+}));
+
+app.post('/api/trener-zawodnik', handler(async (req, res) => {
+  const t = parseId((req.body || {}).id_trenera);
+  const z = parseId((req.body || {}).id_zawodnika);
+  if (!t || !z) return res.status(400).json({ error: 'Wymagane dodatnie: id_trenera, id_zawodnika.' });
+  await pool.query('INSERT INTO trener_zawodnik (id_trenera, id_zawodnika) VALUES (?, ?)', [t, z]);
+  res.status(201).json({ id_trenera: t, id_zawodnika: z });
+}));
+
+app.delete('/api/trener-zawodnik/:idTrenera/:idZawodnika', handler(async (req, res) => {
+  const t = parseId(req.params.idTrenera);
+  const z = parseId(req.params.idZawodnika);
+  if (!t || !z) return res.status(400).json({ error: 'Niepoprawne identyfikatory.' });
+  const [result] = await pool.query('DELETE FROM trener_zawodnik WHERE id_trenera = ? AND id_zawodnika = ?', [t, z]);
+  if (result.affectedRows === 0) return res.status(404).json({ error: 'Nie znaleziono.' });
+  res.status(204).end();
+}));
+
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => console.log(`Serwer dziala: http://localhost:${PORT}`));
