@@ -1,6 +1,6 @@
 # Saneczkarstwo - luge competition database
 
-A web application over a designed **MariaDB** database for the sport of **luge** (saneczkarstwo): competitions, tracks, athletes, performances, runs, speed/time measurements and results. A thin **Express + mysql2** backend exposes a full **CRUD** JSON API; a dependency-free vanilla-JS frontend (report views **and** an admin panel) consumes it. Built for the *Podstawy Baz Danych* (Database Fundamentals) course (team project).
+A web application over a designed **MariaDB** database for the sport of **luge** (saneczkarstwo): competitions, tracks, athletes, performances, runs, speed/time measurements and results. A thin **Express + mysql2** backend exposes a full **CRUD** JSON API; a dependency-free vanilla-JS frontend (report views **and** an admin panel) consumes it. Built for the *Podstawy Baz Danych* (Database Fundamentals) course - the **database** is a team project; the **application** (API + frontend) is mine (see Authors below).
 
 **Detailed description below in English and Polish. - Szczegółowy opis poniżej po angielsku i polsku.**
 
@@ -109,3 +109,11 @@ Schemat zawiera:
 2. Utwórz bazę: `mariadb -u root -p < schema.sql`, następnie `mariadb -u root -p < seed.sql` (`schema.sql` tworzy też użytkownika aplikacyjnego o minimalnych uprawnieniach).
 3. `cp .env.example .env` i dostosuj parametry połączenia (domyślnie: `localhost:3306`, baza `saneczkarstwo`, użytkownik `user`).
 4. `npm start` i otwórz <http://localhost:3000>.
+
+---
+
+## Authors / Autorzy
+
+**Database / Baza danych (`schema.sql`, `seed.sql`)** - team project / projekt zespołowy: **Norbert Karus, Krystian Moskal, Emil Pietkiewicz, Mateusz Piszczatowski, Jan Sanojca**.
+
+**Application / Aplikacja (REST API + frontend)** - **Mateusz Piszczatowski**. The full CRUD API (incl. performance creation via the stored procedures), the statistics views, the admin panel and the MariaDB-compatibility fix were built on top of the team's database design. - Pełne API CRUD (w tym tworzenie występów przez procedury składowane), widoki statystyk, panel administracyjny i poprawka zgodności z MariaDB powstały na bazie zaprojektowanej przez zespół.
