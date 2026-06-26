@@ -72,3 +72,6 @@ h3 { color: #14304f; margin: 16px 0 6px; }
 .a-row-akcje button { padding: 4px 9px; font-size: 12px; }
 .a-row-akcje .a-del { background: #fbeaec; color: #b00020; border-color: #f0c4cb; }
 .a-row-akcje .a-del:hover { background: #b00020; color: #fff; }
+
+/* ---- statystyki ---- */
+.stat-filtr { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #5a6b7b; margin: 6px 0 10px; }

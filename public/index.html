@@ -16,6 +16,7 @@
     <nav>
       <button id="btn-lista" class="active">Lista zawodów</button>
       <button id="btn-dane">Dane zawodów</button>
+      <button id="btn-stat">Statystyki</button>
       <button id="btn-admin">Administracja</button>
     </nav>
   </header>
@@ -47,6 +48,15 @@
       </div>
       <div id="szczegoly"></div>
       <div id="wyniki"></div>
+    </section>
+
+    <!-- WIDOK: STATYSTYKI -->
+    <section id="widok-stat" class="hidden">
+      <h2>Ranking państw</h2>
+      <div id="stat-kraje"></div>
+      <h2 style="margin-top:18px">Najszybsze ślizgi</h2>
+      <label class="stat-filtr"><input type="checkbox" id="stat-all-status"> pokaż wszystkie statusy</label>
+      <div id="stat-slizgi"></div>
     </section>
 
     <!-- WIDOK: ADMINISTRACJA (pelny CRUD) -->

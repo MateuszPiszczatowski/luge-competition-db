@@ -288,9 +288,11 @@ btnAdmin.addEventListener('click', () => {
   widokAdmin.classList.remove('hidden');
   widokLista.classList.add('hidden');
   widokDane.classList.add('hidden');
+  document.getElementById('widok-stat').classList.add('hidden');
   btnAdmin.classList.add('active');
   btnLista.classList.remove('active');
   btnDane.classList.remove('active');
+  document.getElementById('btn-stat').classList.remove('active');
   if (!adminZainicjowany) { initAdmin(); adminZainicjowany = true; }
 });
 // Powrot do widokow raportowych chowa panel admina.

@@ -4,23 +4,41 @@
 // ---- przelaczanie widokow (bez routingu, bez historii) ----
 const widokLista = document.getElementById('widok-lista');
 const widokDane = document.getElementById('widok-dane');
+const widokStat = document.getElementById('widok-stat');
 const btnLista = document.getElementById('btn-lista');
 const btnDane = document.getElementById('btn-dane');
+const btnStat = document.getElementById('btn-stat');
 
 function pokazLista() {
   widokLista.classList.remove('hidden');
   widokDane.classList.add('hidden');
+  widokStat.classList.add('hidden');
   btnLista.classList.add('active');
   btnDane.classList.remove('active');
+  btnStat.classList.remove('active');
 }
 function pokazDane() {
   widokDane.classList.remove('hidden');
   widokLista.classList.add('hidden');
+  widokStat.classList.add('hidden');
   btnDane.classList.add('active');
   btnLista.classList.remove('active');
+  btnStat.classList.remove('active');
+}
+function pokazStat() {
+  widokStat.classList.remove('hidden');
+  widokLista.classList.add('hidden');
+  widokDane.classList.add('hidden');
+  document.getElementById('widok-admin').classList.add('hidden');
+  btnStat.classList.add('active');
+  btnLista.classList.remove('active');
+  btnDane.classList.remove('active');
+  document.getElementById('btn-admin').classList.remove('active');
+  if (!statZaladowane) { zaladujStatystyki(); statZaladowane = true; }
 }
 btnLista.addEventListener('click', pokazLista);
 btnDane.addEventListener('click', pokazDane);
+btnStat.addEventListener('click', pokazStat);
 
 // ---- pomocnicze ----
 function debounce(fn, ms) {
@@ -172,6 +190,49 @@ function renderWyniki(wyniki) {
   }
   html += '</tbody></table>';
   wynikiEl.innerHTML = html;
+}
+
+// ---- STATYSTYKI (ranking panstw + najszybsze slizgi) ----
+const statKrajeEl = document.getElementById('stat-kraje');
+const statSlizgiEl = document.getElementById('stat-slizgi');
+const statAllStatus = document.getElementById('stat-all-status');
+let statZaladowane = false;
+
+statAllStatus.addEventListener('change', zaladujSlizgi);
+
+function zaladujStatystyki() { zaladujKraje(); zaladujSlizgi(); }
+
+async function zaladujKraje() {
+  statKrajeEl.innerHTML = '<p class="info">Ladowanie...</p>';
+  try {
+    const r = await fetch('/api/statystyki/kraje?pageSize=20');
+    const json = await r.json();
+    if (!r.ok) throw new Error(json.error || 'Blad pobierania');
+    if (!json.data.length) { statKrajeEl.innerHTML = '<p class="info">Brak danych.</p>'; return; }
+    statKrajeEl.innerHTML = `<table class="wyniki-tab"><thead><tr>
+        <th>Kraj</th><th>Złote</th><th>Srebrne</th><th>Brązowe</th><th>Podia</th><th>Starty</th><th>Najlepszy</th>
+      </tr></thead><tbody>` + json.data.map(k => `<tr>
+        <td>${esc(k.kraj)}</td><td>${esc(k.zlote)}</td><td>${esc(k.srebrne)}</td><td>${esc(k.brazowe)}</td>
+        <td>${esc(k.podia)}</td><td>${esc(k.starty)}</td><td>${formatCzas(k.najlepszy_ms)}</td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (e) { statKrajeEl.innerHTML = `<p class="blad">${esc(e.message)}</p>`; }
+}
+
+async function zaladujSlizgi() {
+  statSlizgiEl.innerHTML = '<p class="info">Ladowanie...</p>';
+  const q = statAllStatus.checked ? '?pageSize=20&status=wszystkie' : '?pageSize=20';
+  try {
+    const r = await fetch('/api/slizgi/top' + q);
+    const json = await r.json();
+    if (!r.ok) throw new Error(json.error || 'Blad pobierania');
+    if (!json.data.length) { statSlizgiEl.innerHTML = '<p class="info">Brak danych.</p>'; return; }
+    statSlizgiEl.innerHTML = `<table class="wyniki-tab"><thead><tr>
+        <th>Prędkość</th><th>Kategoria</th><th>Zawodnicy</th><th>Kraj</th><th>Tor</th><th>Status</th>
+      </tr></thead><tbody>` + json.data.map(s => `<tr>
+        <td>${esc(s.srednia_predkosc)}</td><td>${esc(s.kategoria)}</td><td>${esc(s.zawodnicy)}</td>
+        <td>${esc(s.reprezentowany_kraj)}</td><td>${esc(s.tor_miasto)}, ${esc(s.tor_kraj)}</td><td>${esc(s.status_slizgu)}</td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (e) { statSlizgiEl.innerHTML = `<p class="blad">${esc(e.message)}</p>`; }
 }
 
 // ---- start ----
