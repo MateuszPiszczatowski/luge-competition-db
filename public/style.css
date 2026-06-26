@@ -48,3 +48,27 @@ h3 { color: #14304f; margin: 16px 0 6px; }
 
 .info { color: #5a6b7b; }
 .blad { color: #b00020; }
+
+/* ---- panel administracyjny (CRUD) ---- */
+.a-pasek { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.a-pasek h2 { margin: 0; color: #14304f; font-size: 18px; }
+.a-pasek label { font-size: 13px; color: #5a6b7b; display: flex; gap: 6px; align-items: center; }
+.a-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;
+  background: #fff; border: 1px solid #e1e8ef; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+.a-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5a6b7b; }
+.a-form input, .a-form select { width: 100%; }
+.a-akcje { grid-column: 1 / -1; display: flex; gap: 10px; }
+.a-akcje button { background: #14304f; color: #fff; border-color: #14304f; }
+.a-akcje button:hover { background: #1d3f63; }
+.a-akcje #a-anuluj { background: #fff; color: #14304f; }
+.a-komunikat { min-height: 18px; font-size: 13px; margin-bottom: 8px; }
+.a-komunikat.ok { color: #1d7a3a; }
+.a-komunikat.blad { color: #b00020; }
+.a-tabela { overflow-x: auto; }
+.a-tab { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+.a-tab th, .a-tab td { border: 1px solid #e1e8ef; padding: 6px 9px; text-align: left; white-space: nowrap; }
+.a-tab th { background: #eef2f6; color: #14304f; }
+.a-row-akcje { display: flex; gap: 6px; }
+.a-row-akcje button { padding: 4px 9px; font-size: 12px; }
+.a-row-akcje .a-del { background: #fbeaec; color: #b00020; border-color: #f0c4cb; }
+.a-row-akcje .a-del:hover { background: #b00020; color: #fff; }

@@ -16,6 +16,7 @@
     <nav>
       <button id="btn-lista" class="active">Lista zawodów</button>
       <button id="btn-dane">Dane zawodów</button>
+      <button id="btn-admin">Administracja</button>
     </nav>
   </header>
 
@@ -47,8 +48,20 @@
       <div id="szczegoly"></div>
       <div id="wyniki"></div>
     </section>
+
+    <!-- WIDOK: ADMINISTRACJA (pelny CRUD) -->
+    <section id="widok-admin" class="hidden">
+      <div class="a-pasek">
+        <label>Zasób <select id="a-zasob"></select></label>
+        <h2 id="a-tytul"></h2>
+      </div>
+      <form id="a-form" class="a-form"></form>
+      <div id="a-komunikat" class="a-komunikat"></div>
+      <div id="a-tabela" class="a-tabela"></div>
+    </section>
   </main>
 
   <script src="app.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>
