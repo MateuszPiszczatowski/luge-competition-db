@@ -53,7 +53,7 @@ The schema ships with:
 ### Run
 
 1. `npm install`
-2. Create the database: `mariadb -u root -p < schema.sql` then `mariadb -u root -p < seed.sql` (`schema.sql` also creates the least-privilege app user).
+2. Create the database: `mariadb -u root -p < schema.sql` then `mariadb -u root -p saneczkarstwo < seed.sql` (`schema.sql` also creates the least-privilege app user; `seed.sql` needs the database selected).
 3. `cp .env.example .env` and adjust the connection settings (defaults: `localhost:3306`, db `saneczkarstwo`, user `user`).
 4. `npm start` and open <http://localhost:3000>.
 
@@ -106,7 +106,7 @@ Schemat zawiera:
 ### Uruchomienie
 
 1. `npm install`
-2. Utwórz bazę: `mariadb -u root -p < schema.sql`, następnie `mariadb -u root -p < seed.sql` (`schema.sql` tworzy też użytkownika aplikacyjnego o minimalnych uprawnieniach).
+2. Utwórz bazę: `mariadb -u root -p < schema.sql`, następnie `mariadb -u root -p saneczkarstwo < seed.sql` (`schema.sql` tworzy też użytkownika aplikacyjnego o minimalnych uprawnieniach; `seed.sql` wymaga wybranej bazy).
 3. `cp .env.example .env` i dostosuj parametry połączenia (domyślnie: `localhost:3306`, baza `saneczkarstwo`, użytkownik `user`).
 4. `npm start` i otwórz <http://localhost:3000>.
 
