@@ -114,6 +114,6 @@ Schemat zawiera:
 
 ## Authors / Autorzy
 
-**Database / Baza danych (`schema.sql`, `seed.sql`)** - team project / projekt zespołowy: **Norbert Karus, Krystian Moskal, Emil Pietkiewicz, Mateusz Piszczatowski, Jan Sanojca**.
+**Database / Baza danych (`schema.sql`, `seed.sql`)** - team project / projekt zespołowy: **Norbert Karus, Krystian Moskal, Emil Pietkiewicz, Mateusz Piszczatowski, Jan Sanojca**. Mateusz's contribution focused on the E/R design, its mapping to the relational model, and the stored procedures, triggers and application account (role, permissions). - Wkład Mateusza koncentrował się na projekcie E/R i jego przełożeniu na model relacyjny oraz na procedurach składowanych, triggerach i koncie aplikacyjnym (rola, uprawnienia).
 
 **Application / Aplikacja (REST API + frontend)** - **Mateusz Piszczatowski**. The full CRUD API (incl. performance creation via the stored procedures), the statistics views, the admin panel and the MariaDB-compatibility fix were built on top of the team's database design. - Pełne API CRUD (w tym tworzenie występów przez procedury składowane), widoki statystyk, panel administracyjny i poprawka zgodności z MariaDB powstały na bazie zaprojektowanej przez zespół.
